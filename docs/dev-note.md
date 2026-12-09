@@ -4,7 +4,7 @@ README 是助教給的通用說明；這份是**我們這組的精簡版**：現
 
 ## 1. 一分鐘總覽
 
-教師 AI 助教：依教材（`data/textbook/`）做 RAG。**期中已完成問答與摘要**；出題（含 Fact Critic 查核）與護欄是期末範圍。
+教師 AI 助教：依教材（`data/textbook/`）做 RAG。**期中完成問答與摘要，期末完成護欄、出題與 Fact Critic**（期末的設計與數字見 `docs/final.md`）。
 
 ```mermaid
 flowchart LR
@@ -16,7 +16,7 @@ flowchart LR
 ```
 
 - **ui 沒有任何邏輯**，只呼叫 `/chat`。助教的自動測試直接打 api，不經過 ui。
-- **Ollama 裝在主機，不在 Docker 裡**（課程規定）。我們用兩個模型：生成 `qwen2.5:3b`、嵌入 `bge-m3`，驗收機都要先 `ollama pull`。
+- **Ollama 裝在主機，不在 Docker 裡**（課程規定）。我們用兩個模型：生成 `llama3.2:3b`、嵌入 `snowflake-arctic-embed2`（課程規定不用中國開發的模型；期中用 `qwen2.5:3b`＋`bge-m3`），驗收機都要先 `ollama pull`。
 - 兩種執行方式，程式碼相同，差別只在環境：
 
 
@@ -30,8 +30,8 @@ flowchart LR
 
 ```bash
 # 一次性：uv（https://docs.astral.sh/uv/getting-started/installation/）與 Ollama（https://ollama.com/download）
-ollama pull qwen2.5:3b          # 約 2 GB，生成
-ollama pull bge-m3              # 約 1.2 GB，嵌入（RAG 檢索必要）
+ollama pull llama3.2:3b                # 約 2 GB，生成
+ollama pull snowflake-arctic-embed2    # 約 1.2 GB，嵌入（RAG 檢索必要）
 uv sync                         # 依 uv.lock 建 .venv（Python 3.12）
 
 # 日常：開兩個終端機，在 repo 根目錄
@@ -39,8 +39,10 @@ uv run uvicorn api.app.main:app --reload    # 後端 http://localhost:8000/docs
 uv run streamlit run ui/app.py              # 前端 http://localhost:8501
 
 # 測試（run_tests.py 需要 api 已啟動）
-uv run python scripts/run_tests.py tests/teacher.jsonl     # 助教公開題；出題、護欄尚未實作，期中預期 3/12（摘要 3 題全過）
-uv run python scripts/run_tests.py tests/my_tests.jsonl    # 自訂 30 題，同樣含出題與範圍外題，那兩類在期末功能完成前會失敗
+uv run python scripts/run_tests.py tests/teacher.jsonl     # 助教公開題，期末預期 12/12
+uv run python scripts/run_tests.py tests/my_tests.jsonl    # 自訂 35 題，期末預期 35/35
+uv run python scripts/run_tests.py tests/holdout.jsonl     # 期末自訂 holdout 39 題（護欄與出題）
+uv run python scripts/test_quiz.py                         # 出題與 Fact Critic 離線檢查，不需 Ollama
 uv run python scripts/eval_retrieval.py --version B        # 只測檢索命中率（不經 LLM、不需啟動 api），--version A|B、--k N
 uv run python scripts/show_chunks.py -v                    # 印出切塊結果，確認段落 id 切得對
 uv run python scripts/test_section_ref.py                  # 檢查「N-N 節」整節取用的規則認得哪些說法（不需 Ollama）
@@ -86,36 +88,37 @@ uv run python scripts/test_section_ref.py                  # 檢查「N-N 節」
 │       ├── main.py        # /health、/chat（不用動）
 │       ├── schemas.py     # 回傳格式（欄位名稱不可改）
 │       ├── config.py      # 所有設定
-│       ├── pipeline.py    # 流程調度：問題含「N-N 節」就取整節，否則檢索 → 組 prompt → 呼叫 Ollama（護欄目前固定 pass）
+│       ├── pipeline.py    # 流程調度：護欄 → 意圖 → 出題（Fact Critic）或問答/摘要（見下方「期末新增的模組」）
 │       └── rag/
 │           ├── chunking.py  # 依 ### 段落 id 切塊，記錄所屬 ## 節標題
 │           ├── index.py     # Ollama 嵌入 + BM25，建立記憶體索引
 │           └── retrieve.py  # 版本 A／B（RAG_VERSION）與 section_chunks（取整節）
 ├── ui/{Dockerfile, app.py}
 ├── data/                  # 助教教材（容器內為唯讀的 /data）
-├── tests/                 # teacher.jsonl（助教公開題）、my_tests.jsonl（自訂 30 題）
+├── tests/                 # teacher.jsonl（助教公開題）、my_tests.jsonl（自訂 35 題）、holdout.jsonl（期末 holdout 39 題）
 ├── scripts/               # run_tests.py（打 /chat）、eval_retrieval.py（只測檢索）、show_chunks.py、test_section_ref.py
 ├── spec/                  # 助教規格
 └── docs/{dev-note.md, midterm-report.md}
 ```
 
-### 規劃（尚未建檔的部分；實作時再建，不要預先建空檔案）
+### 期末新增的模組（已完成）
 
-教師組的功能很多，全塞進 `pipeline.py` 會變成難以分工的大檔案。`pipeline.py` 只保留**流程調度**，功能拆到各模組。期末要新增的模組如下（`rag/` 已完成，列出來是為了看整體）：
+`pipeline.py` 只保留流程調度，功能拆到各模組：
 
 ```text
 api/app/
-├── pipeline.py            # 調度：決定走哪條路、串起下面的模組
-├── llm.py                 # 呼叫 Ollama／雲端，集中處理 route
-├── guardrail.py           # out_of_scope 判斷
-├── rag/
-│   ├── chunking.py        # 已完成
-│   ├── index.py           # 已完成
-│   └── retrieve.py        # 已完成
+├── pipeline.py            # 調度：護欄 → 意圖 → 出題／問答
+├── llm.py                 # 呼叫 Ollama（雲端選用），集中處理 route
+├── guardrail.py           # out_of_scope：課綱判定 + 單元分類 + 算式特徵
 └── teacher/
-    ├── questions.py       # 出題
-    └── critic.py          # Fact Critic（期末）
+    ├── intent.py          # 是否出題、題數、追問改寫
+    ├── questions.py       # 逐題出題 + 範本補位
+    ├── templates.py       # 20 個教材範本題（答案由程式算）
+    ├── critic.py          # Fact Critic：結構、程式驗算、（雲端題）LLM 獨立作答
+    └── mathcheck.py       # 解一元一次方程式、解析選項、修正答案
 ```
+
+各模組的設計取捨與實測數字見 `docs/final.md`。
 
 ```mermaid
 flowchart TD
@@ -131,7 +134,7 @@ flowchart TD
     R --> A
 ```
 
-上圖是**期末目標**流程。期中已實作的是「檢索 → 生成」；另外在檢索之前有一條規則：問題含「N-N 節」就直接取該節所有段落。
+上圖是期末流程（已實作；細節以 `docs/final.md` 為準）。檢索之前有一條規則：問題含「N-N 節」就直接取該節所有段落。
 
 版本 A（純向量）與 B（節標題 + 向量 + BM25 以 RRF 合併，並保證向量第 1 名進入 Top-K）各自獨立、由 `RAG_VERSION` 切換（預設 B），才能公平比較命中率（期中 30 分的部分）。成績與取捨見 `docs/midterm-report.md` 第 3～5 節。
 
@@ -204,7 +207,7 @@ docker compose down
 - **整節取用規則只認明確節號**：認「N-N + 節／章／小節／單元／部分」（分隔符號 `- – — .`），但「整理 1-4 的重點」（無單位詞）、「移項法則那一節」（節名稱）、「第三節」「第一章」不會觸發，會退回一般檢索（報告第 5 節末有逐項原因）。根本解法是期末做意圖分類，取代規則比對。`scripts/test_section_ref.py` 可檢查認得哪些說法。
 - **3B 模型的限制**：摘要可能漏段落、偶爾補上教材沒有的推測句，prompt 要求的行內 `[id]` 引用也常被忽略。
 - **只看最後一句**：檢索只用最後一輪訊息，追問（例如「那驗算呢？」）會找不到。
-- **期末要做**：護欄（`out_of_scope`）、出題（`questions`）、Fact Critic、`llm.py` 與雲端路徑（`route`）。
+- **期末已完成**：護欄、出題、Fact Critic、`llm.py`；已知限制見 `docs/final.md` 第 8 節。雲端路徑已寫但沒用真實 key 測過。
 
 ## 8. 協作約定
 
