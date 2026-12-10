@@ -7,11 +7,10 @@ import re
 from dataclasses import dataclass
 from functools import lru_cache
 
-import httpx
 import numpy as np
 from rank_bm25 import BM25Okapi
 
-from ..config import EMBED_MODEL, OLLAMA_URL
+from ..llm import embed
 from .chunking import Chunk, load_chunks
 
 
@@ -37,17 +36,6 @@ def tokenize(text: str) -> list[str]:
         else:
             tokens += [run[i : i + 2] for i in range(len(run) - 1)]
     return tokens
-
-
-def embed(texts: list[str]) -> np.ndarray:
-    resp = httpx.post(
-        f"{OLLAMA_URL}/api/embed",
-        json={"model": EMBED_MODEL, "input": texts},
-        timeout=120,
-    )
-    resp.raise_for_status()
-    vectors = np.array(resp.json()["embeddings"], dtype=np.float32)
-    return vectors / np.linalg.norm(vectors, axis=1, keepdims=True)
 
 
 @lru_cache(maxsize=2)

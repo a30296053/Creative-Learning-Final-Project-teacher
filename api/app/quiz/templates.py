@@ -58,7 +58,13 @@ def t_expression(rng):
     correct = f"{k}x {sign} {b}"
     wrong = [f"{b}x {sign} {k}", f"{k}(x {sign} {b})", f"x {sign} {k * b}"]
     opts, ans = _choices(correct, wrong, rng)
-    return _pack(f"某數的 {k} 倍再{word} {b}，用 x 代表這個數，可以寫成下列哪一個式子？", opts, ans, "", f"{k} 倍是 {k}x，再{word} {b} 得 {correct}")
+    return _pack(
+        f"某數的 {k} 倍再{word} {b}，用 x 代表這個數，可以寫成下列哪一個式子？",
+        opts,
+        ans,
+        "",
+        f"{k} 倍是 {k}x，再{word} {b} 得 {correct}",
+    )
 
 
 def t_is_equation(rng):
@@ -160,7 +166,13 @@ def t_verify(rng):
     value = a * s + b
     eq = f"{_lin(a, b)} = {value}"
     opts, ans = _numeric_options(value, rng, (a * s - b, a + s + b))
-    return _pack(f"解方程式 {eq} 得 x = {s}，驗算時把 x = {s} 代入，左式的值是多少？", opts, ans, "", "驗算是把解代回原方程式，檢查左右兩邊是否相等")
+    return _pack(
+        f"解方程式 {eq} 得 x = {s}，驗算時把 x = {s} 代入，左式的值是多少？",
+        opts,
+        ans,
+        "",
+        "驗算是把解代回原方程式，檢查左右兩邊是否相等",
+    )
 
 
 # ---------------- 1-4 含括號與分數 ----------------
@@ -246,7 +258,13 @@ def t_age(rng):
         a = k * (b + t) - t
     eq = f"{a} + x = {k}({b} + x)"
     opts, ans = _numeric_options(t, rng, (a - b, a - k * b, t + 1))
-    return _pack(f"父親今年 {a} 歲，兒子今年 {b} 歲。幾年後父親的年齡會是兒子的 {k} 倍？", opts, ans, eq, "設 x 年後，列式後解出 x")
+    return _pack(
+        f"父親今年 {a} 歲，兒子今年 {b} 歲。幾年後父親的年齡會是兒子的 {k} 倍？",
+        opts,
+        ans,
+        eq,
+        "設 x 年後，列式後解出 x",
+    )
 
 
 def t_price(rng):
@@ -254,7 +272,13 @@ def t_price(rng):
     total = m * p + (p + d)
     eq = f"{m}x + (x + {d}) = {total}"
     opts, ans = _numeric_options(p, rng, (p + d, (total - d) // m if (total - d) % m == 0 else p + 1, p - 1))
-    return _pack(f"買 {m} 枝筆和 1 本筆記本共 {total} 元，筆記本比一枝筆貴 {d} 元。一枝筆多少元？", opts, ans, eq, "設一枝筆 x 元，筆記本 (x + d) 元")
+    return _pack(
+        f"買 {m} 枝筆和 1 本筆記本共 {total} 元，筆記本比一枝筆貴 {d} 元。一枝筆多少元？",
+        opts,
+        ans,
+        eq,
+        "設一枝筆 x 元，筆記本 (x + d) 元",
+    )
 
 
 def t_chicken_rabbit(rng):
@@ -262,7 +286,9 @@ def t_chicken_rabbit(rng):
     h, f = r + c, 4 * r + 2 * c
     eq = f"4x + 2({h} - x) = {f}"
     opts, ans = _numeric_options(r, rng, (c, r + 1, r - 1))
-    return _pack(f"籠子裡有雞和兔子共 {h} 隻，腳共有 {f} 隻。兔子有幾隻？", opts, ans, eq, "設兔子 x 隻，雞有 (總數 - x) 隻")
+    return _pack(
+        f"籠子裡有雞和兔子共 {h} 隻，腳共有 {f} 隻。兔子有幾隻？", opts, ans, eq, "設兔子 x 隻，雞有 (總數 - x) 隻"
+    )
 
 
 def t_travel(rng):
@@ -273,7 +299,10 @@ def t_travel(rng):
     opts, ans = _numeric_options(d, rng, (d // 2, d * 2, a * diff))
     return _pack(
         f"小明從家裡到學校，走路每分鐘 {a} 公尺，騎腳踏車每分鐘 {b} 公尺。騎腳踏車比走路少花 {diff} 分鐘。家裡到學校的距離是多少公尺？",
-        opts, ans, eq, "設距離 x 公尺，走路時間 x/速度 減去騎車時間等於時間差",
+        opts,
+        ans,
+        eq,
+        "設距離 x 公尺，走路時間 x/速度 減去騎車時間等於時間差",
     )
 
 

@@ -10,8 +10,9 @@ import re
 import numpy as np
 
 from ..config import RAG_VERSION, TOP_K
+from ..llm import embed
 from .chunking import Chunk
-from .index import embed, get_index, tokenize
+from .index import get_index, tokenize
 
 # 「摘要 1-3 節」這類明確的節號：切塊內容裡沒有節標題可比對，直接依段落 id 前綴取整節。
 # 單位詞（節、章、小節、單元、部分）與分隔符號（- – — .）容許常見的口語說法；
@@ -26,9 +27,7 @@ def _ranking(scores: np.ndarray, *, skip_zero: bool = False) -> list[int]:
     return [int(i) for i in order if not (skip_zero and scores[i] <= 0)]
 
 
-def retrieve(
-    query: str, k: int = TOP_K, version: str = RAG_VERSION
-) -> list[tuple[Chunk, float]]:
+def retrieve(query: str, k: int = TOP_K, version: str = RAG_VERSION) -> list[tuple[Chunk, float]]:
     index = get_index(with_section=version == "B")
     dense = index.vectors @ embed([query])[0]
 

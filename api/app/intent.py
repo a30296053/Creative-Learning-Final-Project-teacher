@@ -2,7 +2,7 @@
 
 import re
 
-from ..config import QUIZ_DEFAULT_COUNT, QUIZ_MAX_COUNT
+from .config import QUIZ_DEFAULT_COUNT, QUIZ_MAX_COUNT
 
 # 「出 3 題」「出幾題」「出一份 5 題的小考」「命題」「小考」；單獨的「選擇題」「例題」不算，避免把問答誤判成出題
 _QUIZ = re.compile(r"(?:出|命|要|來|給我|準備|設計|擬|編|產生|生成).{0,8}題|命題|小考|考題|試題|考卷|測驗題")

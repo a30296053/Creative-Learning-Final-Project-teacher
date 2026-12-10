@@ -104,7 +104,16 @@ def _repair_options(options: list[str], solution: Fraction) -> tuple[list[str], 
         if v is not None and v != solution and v not in wrong:
             wrong.append(v)
     # 學生常見的錯：變號、少一或多一、漏除、多乘
-    for v in (-solution, solution + 1, solution - 1, solution * 2, solution / 2, solution + 2, solution - 2, solution + 3):
+    for v in (
+        -solution,
+        solution + 1,
+        solution - 1,
+        solution * 2,
+        solution / 2,
+        solution + 2,
+        solution - 2,
+        solution + 3,
+    ):
         if len(wrong) >= 3:
             break
         if v != solution and v not in wrong:
@@ -122,9 +131,7 @@ def asks_for_solution(stem: str) -> bool:
     return not _ASKS_OTHER.search(stem) and bool(re.search(r"解|x\s*[=＝]\s*[?？]|x 的值|求 x|x 是", stem))
 
 
-def verify_answer(
-    stem: str, options: list[str], answer: int, equation: str = ""
-) -> tuple[str, str, int, list[str]]:
+def verify_answer(stem: str, options: list[str], answer: int, equation: str = "") -> tuple[str, str, int, list[str]]:
     """回傳 (status, 說明, 答案 index, 選項)。
 
     方程式優先取題幹裡學生看得到的那條；題幹沒有（應用題）才用出題者提供的 equation。
@@ -148,6 +155,16 @@ def verify_answer(
     if len(matches) == 1 and matches[0] == answer:
         return "ok", f"程式驗算（{tag} {eq.strip()}）：x = {_fmt(solution)}，與標準答案一致", answer, options
     if len(matches) == 1:  # 選項裡有正解，只是 index 標錯
-        return "fixed", f"程式驗算（{tag} {eq.strip()}）：x = {_fmt(solution)}，標準答案 index 已改正", matches[0], options
+        return (
+            "fixed",
+            f"程式驗算（{tag} {eq.strip()}）：x = {_fmt(solution)}，標準答案 index 已改正",
+            matches[0],
+            options,
+        )
     new_options, new_answer = _repair_options(options, solution)
-    return "fixed", f"程式驗算（{tag} {eq.strip()}）：x = {_fmt(solution)}，已修正選項與標準答案", new_answer, new_options
+    return (
+        "fixed",
+        f"程式驗算（{tag} {eq.strip()}）：x = {_fmt(solution)}，已修正選項與標準答案",
+        new_answer,
+        new_options,
+    )

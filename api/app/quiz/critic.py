@@ -1,11 +1,11 @@
 """Fact Critic：逐題查核，只有 pass 的題目才會輸出。
 
-三道關卡，任何一關不過就是 fail：
+依序檢查，任何一關不過就是 fail：
 1. 結構：四個不同的非空選項、答案 index 在範圍內、source_ids 都是教材存在的段落 id。
-2. 程式驗算（mathcheck）：可驗算的題目，用 Python 解方程式確認標準答案；標錯或選項沒有正解時，由程式算出正解並修正選項。
-3. LLM 查核：方程式出現在題幹的題目，答案由程式保證，到此為止（pass）。其餘（概念題、應用題）
-   把題目與教材原文給模型，在不給標準答案的情況下獨立作答，並判斷是否屬於教材範圍；
-   選的和標準答案不同、或不屬於教材範圍就退件。
+2. 程式驗算（mathcheck.py）：用 Python 解方程式確認標準答案；標錯或選項沒有正解時，由程式修正。
+   題幹裡的方程式驗算通過就放行；範本題的答案本來就由程式計算，有方程式時再驗一次。
+3. LLM 獨立作答：只用於「雲端模型出的、無法靠題幹驗算」的題目，不給標準答案讓查核模型自己選，
+   不一致或不屬於教材範圍就退件。地端模型出的這類題目直接不採用。
 """
 
 import json
@@ -87,7 +87,9 @@ def check_question(q: dict, source_text: str, valid_ids: set[str], allow_llm_onl
             if status != "ok":
                 return CriticResult(Critic(verdict="fail", notes=f"範本題自檢未過：{note}"), answer, "local")
             return CriticResult(Critic(verdict="pass", notes=f"教材範本題（{ids}）；{note}"), answer, "local")
-        return CriticResult(Critic(verdict="pass", notes=f"教材範本題（{ids}）；答案由範本依教材規則計算"), answer, "local")
+        return CriticResult(
+            Critic(verdict="pass", notes=f"教材範本題（{ids}）；答案由範本依教材規則計算"), answer, "local"
+        )
 
     status, math_note, answer, options = verify_answer(q["stem"], q["options"], answer, q.get("equation", ""))
     q["answer"], q["options"] = answer, options
@@ -96,12 +98,10 @@ def check_question(q: dict, source_text: str, valid_ids: set[str], allow_llm_onl
         # 題幹的方程式由程式解出，答案不依賴模型；不再讓 3B 模型對「是否屬於教材」投否決票（實測誤殺率太高）
         return CriticResult(Critic(verdict="pass", notes=f"{math_note}；題目依 {ids} 的解法出題"), answer, "local")
     if not allow_llm_only:
-        why = (
-            "應用題：題幹沒有方程式，方程式是否符合題意無法程式驗證"
-            if "題幹沒有" in math_note
-            else math_note
+        why = "應用題：題幹沒有方程式，方程式是否符合題意無法程式驗證" if "題幹沒有" in math_note else math_note
+        return CriticResult(
+            Critic(verdict="fail", notes=f"無法程式驗算（{why}），地端模型自己出的題不採用"), answer, "local"
         )
-        return CriticResult(Critic(verdict="fail", notes=f"無法程式驗算（{why}），地端模型自己出的題不採用"), answer, "local")
     if err := structural_check(q, valid_ids):  # 修正選項後再確認一次
         return CriticResult(Critic(verdict="fail", notes=f"修正後結構檢查未過：{err}"), answer, "local")
 
@@ -129,7 +129,9 @@ def check_question(q: dict, source_text: str, valid_ids: set[str], allow_llm_onl
         return CriticResult(Critic(verdict="fail", notes=f"教材中找不到依據：{reason}"), answer, route)
     if chosen != answer:
         return CriticResult(
-            Critic(verdict="fail", notes=f"獨立作答選 ({LABELS[chosen]})，與標準答案 ({LABELS[answer]}) 不一致：{reason}"),
+            Critic(
+                verdict="fail", notes=f"獨立作答選 ({LABELS[chosen]})，與標準答案 ({LABELS[answer]}) 不一致：{reason}"
+            ),
             answer,
             route,
         )

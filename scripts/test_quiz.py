@@ -15,10 +15,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from api.app.teacher.critic import check_question
-from api.app.teacher.intent import effective_query, is_quiz_request, parse_count
-from api.app.teacher.mathcheck import parse_option, solve_linear, verify_answer
-from api.app.teacher.templates import TEMPLATES, build_from_template
+from api.app.intent import effective_query, is_quiz_request, parse_count
+from api.app.quiz.critic import check_question
+from api.app.quiz.mathcheck import parse_option, solve_linear, verify_answer
+from api.app.quiz.templates import TEMPLATES, build_from_template
 
 failures: list[str] = []
 

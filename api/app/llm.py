@@ -1,12 +1,25 @@
-"""集中處理模型呼叫與路由。
+"""所有模型呼叫（生成、嵌入）與路由都在這裡。
 
 `chat()` 回傳 (文字, route)；route 是「實際產生這段文字的路徑」，pipeline 以此如實回報。
 預設全走地端 Ollama；雲端只在明確指定 backend="api" 且有 CLOUD_API_KEY 時使用，失敗會退回地端。
 """
 
 import httpx
+import numpy as np
 
-from .config import CLOUD_API_KEY, CLOUD_MODEL, LLM_TEMPERATURE, LOCAL_MODEL, OLLAMA_URL
+from .config import CLOUD_API_KEY, CLOUD_MODEL, EMBED_MODEL, LLM_TEMPERATURE, LOCAL_MODEL, OLLAMA_URL
+
+
+def embed(texts: list[str]) -> np.ndarray:
+    """地端嵌入。回傳每列已正規化的向量，內積即餘弦相似度。"""
+    resp = httpx.post(
+        f"{OLLAMA_URL}/api/embed",
+        json={"model": EMBED_MODEL, "input": texts},
+        timeout=120,
+    )
+    resp.raise_for_status()
+    vectors = np.array(resp.json()["embeddings"], dtype=np.float32)
+    return vectors / np.linalg.norm(vectors, axis=1, keepdims=True)
 
 
 def chat_local(
