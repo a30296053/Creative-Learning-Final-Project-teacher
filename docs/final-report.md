@@ -411,8 +411,8 @@ PASS  teacher-012
 
 | 組員（GitHub） | 負責 | 主要檔案或 PR |
 | --- | --- | --- |
-| 王文和（wangwenho） | 期中：RAG、評測、報告。期末：出題、Fact Critic、意圖判斷、模型呼叫、介面、護欄補強、程式重構、模型更換前後的測試、PR 審查與合併 | `api/app/rag/`、`api/app/quiz/`、`api/app/pipeline.py`、`api/app/llm.py`、`ui/app.py`、`tests/holdout.jsonl`、PR #1、#3 |
-| 林祐任（a30296053） | 護欄初版與開發紀錄、護欄對抗題；模型更換差異分析、Demo 題目分析、簡報、書面報告| `api/app/guardrail/`（初版在 PR #4）、`tests/my_tests.jsonl` 的 `my-031`～`my-035`、`api/app/quiz/templates`錯誤修正、PR #2、#4、#5 |
+| 王文和（wangwenho） | 期中：RAG、評測、報告。期末：出題、Fact Critic、意圖判斷、模型呼叫、介面、護欄補強、程式重構、模型更換前後的測試、PR 審查與合併 | `api/app/rag/`、`api/app/quiz/`、`api/app/pipeline.py`、`api/app/llm.py`、`ui/app.py`、`tests/holdout.jsonl`、PR #1、#3、#5|
+| 林祐任（a30296053） | 護欄初版與開發紀錄、護欄對抗題；模型更換差異分析、Demo 題目分析、簡報、書面報告| `api/app/guardrail/`（初版在 PR #4）、`tests/my_tests.jsonl` 的 `my-031`～`my-035`、`api/app/quiz/templates`錯誤修正、PR #2、#4、#6 |
 
 ## 11. AI 使用揭露
 
