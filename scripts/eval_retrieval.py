@@ -58,15 +58,11 @@ for case in cases:
             coverage[tier].append(c)
         cov = f"  覆蓋 {len(want & retrieved)}/{min(args.k, len(want))}"
     got = ", ".join(i for ids in hits for i in ids)
-    print(
-        f"{'HIT ' if ok_k else 'MISS'}  {case['id']}  應命中 {sorted(want)}  實際 [{got}]{cov}"
-    )
+    print(f"{'HIT ' if ok_k else 'MISS'}  {case['id']}  應命中 {sorted(want)}  實際 [{got}]{cov}")
 
 print(f"\n{'分層':<12} {'Top-1':>8} {f'Top-{args.k}':>8} {'多段題覆蓋率':>14}")
 for tier in [t for t in hit_k if t != "總計"] + ["總計"]:
     n = len(hit_k[tier])
     cov = coverage.get(tier)
     cov_text = f"{sum(cov) / len(cov):.2f} (n={len(cov)})" if cov else "-"
-    print(
-        f"{tier:<10} {sum(hit_1[tier]):>4}/{n:<3} {sum(hit_k[tier]):>4}/{n:<3} {cov_text:>14}"
-    )
+    print(f"{tier:<10} {sum(hit_1[tier]):>4}/{n:<3} {sum(hit_k[tier]):>4}/{n:<3} {cov_text:>14}")

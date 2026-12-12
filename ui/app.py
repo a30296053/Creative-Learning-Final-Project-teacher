@@ -38,11 +38,20 @@ def render_backend(resp: dict) -> None:
     with st.expander(f"路由：{resp['route']}"):
         st.write("地端模型" if resp["route"] == "local" else "雲端 API")
 
-    # 教師組 / 校長組的額外欄位
-    for key, title in (("questions", "題目與 Critic 查核"), ("recommendations", "建議與統計依據")):
-        if resp.get(key):
-            with st.expander(title):
-                st.code(json.dumps(resp[key], ensure_ascii=False, indent=2), language="json")
+    # 教師組：每題的 source_ids 與 Critic 查核結果
+    if resp.get("questions"):
+        passed = sum(q["critic"]["verdict"] == "pass" for q in resp["questions"])
+        with st.expander(f"題目與 Critic 查核（{passed}／{len(resp['questions'])} 題通過）"):
+            for n, q in enumerate(resp["questions"], 1):
+                icon = "✅" if q["critic"]["verdict"] == "pass" else "❌"
+                st.markdown(f"**第 {n} 題** {icon} `{q['critic']['verdict']}`")
+                st.markdown(f"- 依據段落（source_ids）：{', '.join(f'`{i}`' for i in q['source_ids'])}")
+                st.markdown(f"- 標準答案：{'ABCD'[q['answer']]}（index {q['answer']}）")
+                st.markdown(f"- 查核說明：{q['critic']['notes']}")
+    # 校長組的額外欄位
+    if resp.get("recommendations"):
+        with st.expander("建議與統計依據"):
+            st.code(json.dumps(resp["recommendations"], ensure_ascii=False, indent=2), language="json")
 
 
 # 必備區塊一：使用者對話／指令區
