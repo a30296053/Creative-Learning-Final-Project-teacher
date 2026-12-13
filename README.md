@@ -114,7 +114,7 @@ api/app/
 ├── quiz/              # 出題
 │   ├── generator.py   #   模型出題 → 查核 → 範本補位
 │   ├── llm_question.py#   請模型出一題
-│   ├── templates.py   #   20 個教材範本題
+│   ├── templates.py   #   21 個教材範本題
 │   ├── critic.py      #   Fact Critic
 │   ├── mathcheck.py   #   解方程式、驗算答案
 │   └── formatting.py  #   題目排版

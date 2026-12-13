@@ -124,18 +124,22 @@ def t_axiom_concept(rng):
 
 
 # ---------------- 1-3 移項法則 ----------------
-def t_move_term(rng):
+def t_move_add_sub(rng):
     s, a = rng.randint(2, 12), rng.randint(2, 9)
-    if rng.random() < 0.5:
-        stem = f"方程式 x + {a} = {s + a}，把 +{a} 移到等號右邊，應寫成哪一個？"
-        correct = f"x = {s + a} - {a}"
-        wrong = [f"x = {s + a} + {a}", f"x = {a} - {s + a}", f"x = -{s + a} - {a}"]
-    else:
-        stem = f"方程式 {a}x = {a * s}，把係數 {a} 移到等號右邊，應寫成哪一個？"
-        correct = f"x = {a * s} ÷ {a}"
-        wrong = [f"x = {a * s} × {a}", f"x = {a} ÷ {a * s}", f"x = {a * s} - {a}"]
+    stem = f"方程式 x + {a} = {s + a}，把 +{a} 移到等號右邊，應寫成哪一個？"
+    correct = f"x = {s + a} - {a}"
+    wrong = [f"x = {s + a} + {a}", f"x = {a} - {s + a}", f"x = -{s + a} - {a}"]
     opts, ans = _choices(correct, wrong, rng)
-    return _pack(stem, opts, ans, "", "加變減、減變加；乘變除、除變乘")
+    return _pack(stem, opts, ans, "", "移項時原本是「加」的項，移到另一邊變成「減」")
+
+
+def t_move_mul_div(rng):
+    s, a = rng.randint(2, 12), rng.randint(2, 9)
+    stem = f"方程式 {a}x = {a * s}，把係數 {a} 移到等號右邊，應寫成哪一個？"
+    correct = f"x = {a * s} ÷ {a}"
+    wrong = [f"x = {a * s} × {a}", f"x = {a} ÷ {a * s}", f"x = {a * s} - {a}"]
+    opts, ans = _choices(correct, wrong, rng)
+    return _pack(stem, opts, ans, "", "移項時原本是「乘」的係數，移到另一邊變成「除」")
 
 
 def t_two_step(rng):
@@ -313,9 +317,10 @@ TEMPLATES: list[Template] = [
     Template("solution_check", ("1-1-4",), t_solution_check),
     Template("add_sub", ("1-2-1", "1-2-3"), t_add_sub),
     Template("mul_div", ("1-2-2", "1-2-3"), t_mul_div),
-    Template("axiom_concept", ("1-2-1", "1-2-2"), t_axiom_concept),
-    Template("move_term", ("1-3-1", "1-3-2"), t_move_term),
-    Template("two_step", ("1-3-3", "1-3-1", "1-3-2"), t_two_step),
+    Template("axiom_concept", ("1-2-2",), t_axiom_concept),
+    Template("move_add_sub", ("1-3-1",), t_move_add_sub),
+    Template("move_mul_div", ("1-3-2",), t_move_mul_div),
+    Template("two_step", ("1-3-3",), t_two_step),
     Template("both_sides", ("1-3-4",), t_both_sides),
     Template("verify", ("1-3-5",), t_verify),
     Template("paren", ("1-4-1",), t_paren),
